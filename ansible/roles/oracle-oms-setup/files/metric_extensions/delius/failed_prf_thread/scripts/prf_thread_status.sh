@@ -1,10 +1,22 @@
 #!/bin/bash
 #
-#  Get status code for PRF threads (2=failed)
+#  Get status code for Delius threads (2=failed)
+#
+#  We look at 2 components:
+#      Component IDs 500-->505 are for the Unilink Performance Collector
+#      Component IDs 100-->107 are for Delius Specialised Threads
+#           100: Master Thread
+#           101: Documents Message Queue
+#           102: Reference Data Message Queue
+#           103: CRC Export Message Queue
+#           104: Search Message Queue
+#           105: Common Allocation Message Queue
+#           106: Common Message Queue
+#           107: Documents Work in Progress Message Queue
+#     Not all queues are in use - for details of current usage refer to Unilink
 #
 
 . ~/.bash_profile
-
 
 # Function to retrieve passwords from AWS Secrets Manager
 get_password() {
@@ -68,7 +80,7 @@ SET HEAD OFF
 SET PAGES 0
 SELECT component_id||'|'||thread_id||'|'||status
 FROM delius_app_schema.pdt_thread 
-WHERE component_id BETWEEN 500 AND 505
+WHERE component_id BETWEEN 500 AND 505 OR component_id BETWEEN 100 AND 107
 ORDER BY component_id, thread_id;
 EXIT
 EOSQL
