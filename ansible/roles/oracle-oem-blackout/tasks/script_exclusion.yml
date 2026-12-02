@@ -33,6 +33,29 @@
         blackout_name: "Maintenance"
       when: ((blackout is defined) and (blackout|length == 0)) or (blackout is not defined)
 
+    - name: debug 1
+      debug:
+         msg: "Duration value passed in is: >>{{ duration }}<<"
+
+    - name: debug 2
+      debug:
+         msg: "Duration value is defined"
+      when: duration is defined
+
+    - name: debug 3
+      debug:
+         msg: "Duration value is not defined"
+      when: duration is not defined
+
+    - name: debug 4
+      debug:
+         msg: "Duration length is {{ duration | length }}"
+
+    - name: debug 5
+      debug:
+         msg: "Duration is empty string"
+      when: duration == ''
+
     - name: Set default value for duration if not defined
       set_fact:
         duration: "30 00:00"
