@@ -44,7 +44,19 @@
       ansible.builtin.shell: |
         . ~/.bash_profile
         echo "JAVA_HOME=$JAVA_HOME"
-        EMCLI={{ emcli }}
+        EMCLI="{{ emcli }}"
+        if [[ ! -f "$EMCLI" ]]; then
+          echo "EMCLI not found at $EMCLI; checking the hostname-specific path"
+          if [[ $(hostname) != *"oem"* ]]; then
+            EMCLI="/u01/app/oracle/product/emcli/emcli"
+          else
+            EMCLI="/u01/app/oracle/product/mw135/bin/emcli"
+          fi
+          if [[ ! -f "$EMCLI" ]]; then
+            echo "EMCLI not found at $EMCLI"
+            exit 1
+          fi
+        fi
         SYSMAN_PASSWORD=$(< /tmp/.emcli_password)
         rm -f /tmp/.emcli_password
         $EMCLI sync > /dev/null 2>&1
