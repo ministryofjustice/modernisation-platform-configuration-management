@@ -32,30 +32,16 @@
       set_fact:
         blackout_name: "Maintenance"
       when: ((blackout is defined) and (blackout|length == 0)) or (blackout is not defined)
-
-    - name: Debug duration variable
-      debug:
-        msg: |
-          duration = '{{ duration | default('NOT_DEFINED') }}'
-          duration is undefined: {{ duration is not defined }}
-          duration == '': {{ duration == '' }}
-          duration | trim == '': {{ duration | trim == '' }}
-          duration | length: {{ duration | length }}
-
-    - name: Set default value for duration if not defined
-      set_fact:
-        duration: "30 00:00"
-      when: duration is not defined or duration == '' or duration | length == 0
-
-    - name: Print the duration value passed in
-      debug:
-        msg: "Duration value passed in: {{ duration }}"
-
+    
+    # We default the duration to 7 days if not set so the scripted monitoring exclusion
+    # will not accidentally be left in place forever.  If more than 7 days are required,
+    # request the duration explicitly when running the playbook.
     - name: Convert duration to seconds
       set_fact:
         duration_seconds: >-
-          {% if duration is string and ':' in duration %}
-          {% set parts = duration.split(' ') %}
+          {% set duration_value = duration | default('7 00:00', true) %}
+          {% if duration_value is string and ':' in duration_value %}
+          {% set parts = duration_value.split(' ') %}
           {% if parts | length == 2 %}
             {% set days = parts[0] | int %}
             {% set time_parts = parts[1].split(':') %}
@@ -65,7 +51,7 @@
           {% endif %}
           {{ (days * 86400) + (time_parts[0] | int * 3600) + (time_parts[1] | int * 60) }}
           {% else %}
-          {{ duration | int }}
+          {{ duration_value | int }}
           {% endif %}
 
     - name: Calculate end timestamp
