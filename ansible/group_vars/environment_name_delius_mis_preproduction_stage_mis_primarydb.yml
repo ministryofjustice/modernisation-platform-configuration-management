@@ -174,3 +174,10 @@ all_oem_metrics:
         critical_threshold , 90
         occurrences , 12
         END_RECORD 11
+        START_RECORD 12
+        metric , ME$LONG_RUNNING_SQL
+        column , LONGEST_CURRENTLY_ACTIVE_SQL
+        key_columns , ;
+        warning_threshold , 7200
+        critical_threshold , 14400
+        END_RECORD 12
