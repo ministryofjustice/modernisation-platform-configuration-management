@@ -84,6 +84,8 @@
       register: updatecomment
       environment:
          JAVA_HOME: "{{ agent_home }}/oracle_common/jdk/jre"
+      vars:
+          ansible_aws_ssm_retries: 3
 
     - name: Show Host Comment Command
       debug:
@@ -143,6 +145,8 @@
       register: updatecomment
       environment:
          JAVA_HOME: "{{ agent_home }}/oracle_common/jdk/jre"
+      vars:
+          ansible_aws_ssm_retries: 3
 
     - name: Show Host Comment Command
       debug:
