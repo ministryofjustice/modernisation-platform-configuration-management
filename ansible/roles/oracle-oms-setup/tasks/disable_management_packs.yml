@@ -17,7 +17,7 @@
           SET HEADING OFF
           SPOOL {{ output_file }}
           SELECT
-            '{{ emcli }} revoke_license_no_validation -type="'||target_type||'" -targets="'||target_name||'" -packs="'||pack_name||'"'
+            '$EMCLI revoke_license_no_validation -type="'||target_type||'" -targets="'||target_name||'" -packs="'||pack_name||'"'
           FROM
             sysman.mgmt_license_view
           WHERE
@@ -33,7 +33,20 @@
     - name: Run emcli execute_sql using SQL file
       shell: |
         . ~/.bash_profile
-        {{ emcli }} execute_sql \
+        export EMCLI="{{ emcli }}"
+        if [[ ! -f "$EMCLI" ]]; then
+          echo "EMCLI not found at $EMCLI; checking the hostname-specific path"
+          if [[ $(hostname) != *"oem"* ]]; then
+            EMCLI="/u01/app/oracle/product/emcli/emcli"
+          else
+            EMCLI="/u01/app/oracle/product/mw135/bin/emcli"
+          fi
+          if [[ ! -f "$EMCLI" ]]; then
+            echo "EMCLI not found at $EMCLI"
+            exit 1
+          fi
+        fi
+        $EMCLI execute_sql \
           -sql="FILE" \
           -input_file="FILE:{{ sql_tmpfile }}" \
           -credential_set_name="DBCredsNormal" \
@@ -105,7 +118,20 @@
     - name: List database targets with pack usage
       shell: |
         . ~/.bash_profile
-        {{ emcli }} execute_sql \
+        EMCLI="{{ emcli }}"
+        if [[ ! -f "$EMCLI" ]]; then
+          echo "EMCLI not found at $EMCLI; checking the hostname-specific path"
+          if [[ $(hostname) != *"oem"* ]]; then
+            EMCLI="/u01/app/oracle/product/emcli/emcli"
+          else
+            EMCLI="/u01/app/oracle/product/mw135/bin/emcli"
+          fi
+          if [[ ! -f "$EMCLI" ]]; then
+            echo "EMCLI not found at $EMCLI"
+            exit 1
+          fi
+        fi
+        $EMCLI execute_sql \
           -sql="FILE" \
           -input_file="FILE:{{ sql_tmpfile }}" \
           -credential_set_name="DBCredsNormal" \
