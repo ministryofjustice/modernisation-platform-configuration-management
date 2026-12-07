@@ -5,6 +5,23 @@
     sql_tmpfile: /tmp/infile.sql
     output_file: /tmp/emcli_tmp.txt
   block:
+    - name: Find EMCLI executable
+      ansible.builtin.shell: |
+        emcli_path={{ emcli | quote }}
+        if [ ! -f "$emcli_path" ]; then
+          case "$(hostname)" in
+            *oem*) emcli_path="/u01/app/oracle/product/mw135/bin/emcli" ;;
+            *) emcli_path="/u01/app/oracle/product/emcli/emcli" ;;
+          esac
+        fi
+        if [ ! -f "$emcli_path" ]; then
+          echo "EMCLI not found at $emcli_path" >&2
+          exit 1
+        fi
+        printf '%s\n' "$emcli_path"
+      register: management_packs_emcli
+      changed_when: false
+
     # Enabling or disabling "db_diag" and "db_tuning" for 11g or higher database targets can be done only through UI, so exclude those.
     - name: Create SQL spool script to get revoke commands
       copy:
@@ -29,57 +46,35 @@
 
     - name: emcli Login
       import_tasks: emcli_login.yml
+      vars:
+        emcli: "{{ management_packs_emcli.stdout }}"
 
     - name: Run emcli execute_sql using SQL file
       shell: |
         . ~/.bash_profile
-        export EMCLI="{{ emcli }}"
-        if [[ ! -f "$EMCLI" ]]; then
-          echo "EMCLI not found at $EMCLI; checking the hostname-specific path"
-          if [[ $(hostname) != *"oem"* ]]; then
-            EMCLI="/u01/app/oracle/product/emcli/emcli"
-          else
-            EMCLI="/u01/app/oracle/product/mw135/bin/emcli"
-          fi
-          if [[ ! -f "$EMCLI" ]]; then
-            echo "EMCLI not found at $EMCLI"
-            exit 1
-          fi
-        fi
         $EMCLI execute_sql \
           -sql="FILE" \
           -input_file="FILE:{{ sql_tmpfile }}" \
           -credential_set_name="DBCredsNormal" \
           -targets="EMREP:oracle_database;"
       environment:
+        EMCLI: "{{ management_packs_emcli.stdout }}"
         ORACLE_HOME: "{{ agent_home }}"
         JAVA_HOME: "{{ agent_home }}/oracle_common/jdk/jre"
 
     - name: Read revoke commands from spool file
-      shell: grep 'emcli' "{{ output_file }}" || true
+      shell: grep 'revoke_license_no_validation' "{{ output_file }}" || true
       register: emcli_output
       changed_when: false
 
     - name: Execute each emcli revoke command
       shell: |
         . ~/.bash_profile
-        export EMCLI="{{ emcli }}"
-        if [[ ! -f "$EMCLI" ]]; then
-          echo "EMCLI not found at $EMCLI; checking the hostname-specific path"
-          if [[ $(hostname) != *"oem"* ]]; then
-            EMCLI="/u01/app/oracle/product/emcli/emcli"
-          else
-            EMCLI="/u01/app/oracle/product/mw135/bin/emcli"
-          fi
-          if [[ ! -f "$EMCLI" ]]; then
-            echo "EMCLI not found at $EMCLI"
-            exit 1
-          fi
-        fi
         {{ item | trim }}
       loop: "{{ emcli_output.stdout_lines }}"
       when: emcli_output.stdout_lines is defined and emcli_output.stdout_lines | length > 0
       environment:
+        EMCLI: "{{ management_packs_emcli.stdout }}"
         ORACLE_HOME: "{{ agent_home }}"
         JAVA_HOME: "{{ agent_home }}/oracle_common/jdk/jre"
       register: emcli_revoke_result
@@ -131,25 +126,13 @@
     - name: List database targets with pack usage
       shell: |
         . ~/.bash_profile
-        EMCLI="{{ emcli }}"
-        if [[ ! -f "$EMCLI" ]]; then
-          echo "EMCLI not found at $EMCLI; checking the hostname-specific path"
-          if [[ $(hostname) != *"oem"* ]]; then
-            EMCLI="/u01/app/oracle/product/emcli/emcli"
-          else
-            EMCLI="/u01/app/oracle/product/mw135/bin/emcli"
-          fi
-          if [[ ! -f "$EMCLI" ]]; then
-            echo "EMCLI not found at $EMCLI"
-            exit 1
-          fi
-        fi
         $EMCLI execute_sql \
           -sql="FILE" \
           -input_file="FILE:{{ sql_tmpfile }}" \
           -credential_set_name="DBCredsNormal" \
           -targets="EMREP:oracle_database;"
       environment:
+        EMCLI: "{{ management_packs_emcli.stdout }}"
         ORACLE_HOME: "{{ agent_home }}"
         JAVA_HOME: "{{ agent_home }}/oracle_common/jdk/jre"
 
