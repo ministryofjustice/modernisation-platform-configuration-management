@@ -96,6 +96,10 @@ db_setup () {
   echo "exit" >> ${DB_SCRIPT_DIR}/db_setup.sql
   sqlplus -s "/ as sysdba" @${DB_SCRIPT_DIR}/db_setup.sql
   [ `grep ORA- ${DB_SCRIPT_DIR}/db_setup.log | wc -l ` -gt 0 ] && error "Failed during post db setup"
+  srvctl config database -d $REFRESH_DB_SID 2>/dev/null > /dev/null
+  if [[ $? -ne 0 ]]; then
+    srvctl add database -d $REFRESH_DB_SID -o $ORACLE_HOME
+  fi
   srvctl start database -d $REFRESH_DB_SID
   info "Completed db setup"
 }
