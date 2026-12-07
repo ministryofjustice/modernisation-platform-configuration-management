@@ -63,6 +63,19 @@
     - name: Execute each emcli revoke command
       shell: |
         . ~/.bash_profile
+        export EMCLI="{{ emcli }}"
+        if [[ ! -f "$EMCLI" ]]; then
+          echo "EMCLI not found at $EMCLI; checking the hostname-specific path"
+          if [[ $(hostname) != *"oem"* ]]; then
+            EMCLI="/u01/app/oracle/product/emcli/emcli"
+          else
+            EMCLI="/u01/app/oracle/product/mw135/bin/emcli"
+          fi
+          if [[ ! -f "$EMCLI" ]]; then
+            echo "EMCLI not found at $EMCLI"
+            exit 1
+          fi
+        fi
         {{ item | trim }}
       loop: "{{ emcli_output.stdout_lines }}"
       when: emcli_output.stdout_lines is defined and emcli_output.stdout_lines | length > 0
