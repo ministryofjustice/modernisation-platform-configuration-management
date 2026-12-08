@@ -181,3 +181,20 @@ all_oem_metrics:
         warning_threshold , 7200
         critical_threshold , 14400
         END_RECORD 12
+   oracle_database:
+     STGMIS:
+      input_file: |
+        START_RECORD 1
+        metric , problemTbsp
+        column , pctUsed
+        key_columns , NDMIS_SUBS_AREA_LRG_DATA;
+        warning_threshold , 94
+        critical_threshold , 95
+        END_RECORD 1
+        START_RECORD 2
+        metric , problemTbsp
+        column , pctUsed
+        key_columns , NDMIS_FACT_LRG_DATA;
+        warning_threshold , 94
+        critical_threshold , 95
+        END_RECORD 2
