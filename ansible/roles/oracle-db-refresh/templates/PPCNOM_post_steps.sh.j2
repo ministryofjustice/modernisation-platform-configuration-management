@@ -81,6 +81,7 @@ db_name_change () {
 	echo "alter database enable block change tracking;" >>  ${DB_SCRIPT_DIR}/post_db_name_change.sql
 	echo "alter database open;" >>  ${DB_SCRIPT_DIR}/post_db_name_change.sql
 	echo "alter user dbsnmp identified by $(get_user_creds dbsnmp) account unlock;" >>  ${DB_SCRIPT_DIR}/post_db_name_change.sql
+  echo "alter system set AUDIT_SYS_OPERATIONS=TRUE SCOPE=SPFILE;" >> ${DB_SCRIPT_DIR}/post_db_name_change.sql
 	echo "create restore point after_refresh_pre_post_scripts guarantee flashback database;" >>  ${DB_SCRIPT_DIR}/post_db_name_change.sql
 	echo "shutdown immediate" >>  ${DB_SCRIPT_DIR}/post_db_name_change.sql
 	echo "exit" >> ${DB_SCRIPT_DIR}/post_db_name_change.sql
@@ -204,6 +205,69 @@ sqlplus -s "/ as sysdba" @${DB_SCRIPT_DIR}/crt_refresh_metadata.sql
 	info "Metadata table created"
 }
 
+fga_setup() {
+  echo "set verify off trimspool on pages 5000 lines 400 termout off head off trimout on" > ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "spool ${DB_SCRIPT_DIR}/fga_setup.log" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+	# drop the policy if it exists
+	echo "DECLARE" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "  l_count NUMBER;" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "BEGIN" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "  SELECT count(1)" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "  INTO l_count" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "  FROM dba_audit_policies" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "  WHERE policy_name = 'AUDIT_OFFENDERS_SELECT';" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "  IF l_count > 0 THEN" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "    DBMS_FGA.DROP_POLICY(" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "      object_schema => 'OMS_OWNER'," >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "      object_name   => 'OFFENDERS'," >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "      policy_name   => 'AUDIT_OFFENDERS_SELECT'" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "    );" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "  END IF;" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "END;" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "/" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  # ensure the FGA_LOG$ table exists in the AUDIT_TS tablespace
+	echo "DECLARE" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "  l_count NUMBER;" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "BEGIN" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "  SELECT count(1)" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "  INTO l_count" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "  FROM dba_tables" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "  WHERE owner='SYS' AND table_name='FGA_LOG$' AND tablespace_name='AUDIT_TS';" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "  IF l_count = 0 THEN" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "    DBMS_AUDIT_MGMT.SET_AUDIT_TRAIL_LOCATION(" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "      audit_trail_type           => DBMS_AUDIT_MGMT.AUDIT_TRAIL_FGA_STD," >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "      audit_trail_location_value => 'AUDIT_TS'" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "    );" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "  END IF;" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "END;" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "/" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+	# add the policy
+  echo "BEGIN" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "    DBMS_FGA.ADD_POLICY(" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "      object_schema   => 'OMS_OWNER'," >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "      object_name     => 'OFFENDERS'," >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "      policy_name     => 'AUDIT_OFFENDERS_SELECT'," >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "      audit_condition => q'[SYS_CONTEXT('USERENV','SESSION_USER') NOT IN ('PRISONER_MANAGER_API','API_PROXY_USER','USER_MANAGER_API','XTAG')]'," >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "      audit_column    => 'LAST_NAME'," >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "      statement_types => 'SELECT'," >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "      audit_trail     => DBMS_FGA.DB + DBMS_FGA.EXTENDED," >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "      enable          => TRUE" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "    );" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  # add index on SYS.FGA_LOG$.ntimestamp# if it does not already exist
+  echo "    EXECUTE IMMEDIATE 'CREATE INDEX SYS.IDX_FGA_LOG_NTIMESTAMP ON SYS.FGA_LOG$ (NTIMESTAMP#) TABLESPACE AUDIT_TS';" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "EXCEPTION" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "  WHEN OTHERS THEN" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "      IF SQLCODE != -955 THEN" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "        RAISE;" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "      END IF;" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "END;" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "/" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "spool off" >> ${DB_SCRIPT_DIR}/fga_setup.sql
+  echo "exit">> ${DB_SCRIPT_DIR}/fga_setup.sql
+  sqlplus -s "/ as sysdba" @${DB_SCRIPT_DIR}/fga_setup.sql
+  [ `grep ORA- ${DB_SCRIPT_DIR}/fga_setup.log | wc -l ` -gt 0 ] && error "Failed during FGA setup"
+	info "Completed fga_setup"
+}
 
 ####################
 # Main
@@ -244,3 +308,6 @@ create_metadata_table
 
 # Streams setup
 streams_setup
+
+# Fine-Grained Auditing (FGA) setup
+fga_setup
