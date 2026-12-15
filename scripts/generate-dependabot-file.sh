@@ -73,6 +73,7 @@ append_ecosystem() {
       echo "    ignore:"
       echo '      - dependency-name: "boto3"'
       echo '      - dependency-name: "botocore"'
+      echo '      - dependency-name: "passlib"'
     fi
     echo "    groups:"
     echo "      ${group_prefix}-major:"

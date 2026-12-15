@@ -111,9 +111,6 @@ collectd_monitored_services_servertype:
   - metric_name: service_status_app
     metric_dimension: service_sapbobj
     shell_cmd: "pgrep java -u bobj"
-  - metric_name: service_status_app
-    metric_dimension: http_biprws
-    shell_cmd: "curl -Ssf -m 5 http://localhost:{{ sap_web_server_port }}/biprws"
 
 sap_bip_responsefile: response.web.ini
 sap_bip_copy_bip_control_script: true

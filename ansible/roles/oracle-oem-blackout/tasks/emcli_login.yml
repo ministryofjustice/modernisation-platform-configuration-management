@@ -43,15 +43,35 @@
     - name: Perform EMCLI login if needed
       ansible.builtin.shell: |
         . ~/.bash_profile
-        echo "JAVA_HOME=$JAVA_HOME"
-        EMCLI={{ emcli }}
+        # check if the path in JAVA_HOME exists
+        if [[ ! -d "$JAVA_HOME" ]]; then
+          # fall back to the default JAVA_HOME path within agent_home
+          export JAVA_HOME={{ agent_home }}/oracle_common/jdk/jre
+          if [[ ! -d "$JAVA_HOME" ]]; then
+            echo "JAVA_HOME path $JAVA_HOME does not exist"
+            exit 1
+          fi
+        fi
+        EMCLI="{{ emcli }}"
+        if [[ ! -f "$EMCLI" ]]; then
+          echo "EMCLI not found at $EMCLI; checking the hostname-specific path"
+          if [[ $(hostname) != *"oem"* ]]; then
+            EMCLI="/u01/app/oracle/product/emcli/emcli"
+          else
+            EMCLI="/u01/app/oracle/product/mw135/bin/emcli"
+          fi
+          if [[ ! -f "$EMCLI" ]]; then
+            echo "EMCLI not found at $EMCLI"
+            exit 1
+          fi
+        fi
         SYSMAN_PASSWORD=$(< /tmp/.emcli_password)
         rm -f /tmp/.emcli_password
         $EMCLI sync > /dev/null 2>&1
         if [[ $? -gt 0 ]]; then
           echo "$SYSMAN_PASSWORD" | $EMCLI login -username=sysman -force
-          unset SYSMAN_PASSWORD
           RC=$?
+          unset SYSMAN_PASSWORD
           if [[ $RC -gt 0 ]]; then
             exit $RC
           fi

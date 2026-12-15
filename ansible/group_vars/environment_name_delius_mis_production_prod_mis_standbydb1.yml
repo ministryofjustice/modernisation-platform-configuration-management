@@ -9,6 +9,7 @@ database_parameters:
   compatible: 19.14.0
 data_guard_parameters:
   ApplyLagThreshold: 1000
+  TransportDisconnectedThreshold: 60
 db_backup_s3_bucket_name: "{{ environment_name }}-oracle-mis-db-backups"
 required_patches:
    p35413661:

@@ -7,6 +7,6 @@
 # called `account_ids` instead via terraform.
 - name: Get account_ids JSON
   set_fact:
-    account_ids: "{{ lookup('aws_ssm', 'account_ids', region='eu-west-2') }}"
+    account_ids: "{{ lookup('aws_ssm', account_ids_ssm_parameter | default('account_ids'), region='eu-west-2') }}"
   tags:
      - get-account-ids-json

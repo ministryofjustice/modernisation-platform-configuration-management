@@ -1,34 +1,46 @@
 ---
+- name: Unmount filesystems
+  ansible.posix.mount:
+    path: "{{ disk_mount.dir }}"
+    state: "{{ disk_mount.state }}"
+  loop_control:
+    loop_var: disk_mount
+  loop: "{{ disks_mount | selectattr('dir', 'defined') | rejectattr('dir', 'equalto', 'swap') | selectattr('state', 'defined') | selectattr('state', 'in', ['absent', 'unmounted']) }}"
+
+- name: Set active disks fact
+  ansible.builtin.set_fact:
+    active_disks_mount: "{{ disks_mount | rejectattr('state', 'defined') | list + (disks_mount | selectattr('state', 'defined') | rejectattr('state', 'in', ['absent', 'unmounted']) | list) }}"
+
 - name: Fail if drive map missing
-  fail:
+  ansible.builtin.fail:
     msg: "Missing linux drive mapping, ensure device exists on device"
   when: not ebs_to_linux_device_map[disk_mount.ebs_device_name] is defined
   loop_control:
     loop_var: disk_mount
-  loop: "{{ disks_mount }}"
+  loop: "{{ active_disks_mount }}"
 
 - name: Create filesystem
   community.general.filesystem:
     fstype: "{{ disk_mount.fstype }}"
-    dev: "{{ ebs_to_linux_device_map[disk_mount.ebs_device_name] + (disk_mount.partition|default('')) }}"
+    dev: "{{ ebs_to_linux_device_map[disk_mount.ebs_device_name] + (disk_mount.partition | default('')) }}"
     resizefs: "{{ disk_mount.fstype in ['btrfs', 'ext2', 'ext3', 'ext4', 'ext4dev', 'f2fs', 'lvm', 'xfs', 'ufs', 'vfat'] }}"
   loop_control:
     loop_var: disk_mount
-  loop: "{{ disks_mount }}"
+  loop: "{{ active_disks_mount }}"
 
 - name: Get UUID of device
-  ansible.builtin.command: blkid -s UUID -o value {{ ebs_to_linux_device_map[disk_mount.ebs_device_name] + (disk_mount.partition|default('')) }}
+  ansible.builtin.command: "blkid -s UUID -o value {{ ebs_to_linux_device_map[disk_mount.ebs_device_name] + (disk_mount.partition | default('')) }}"
   register: disks_mount_blkids
   check_mode: false
   changed_when: false
   loop_control:
     loop_var: disk_mount
-  loop: "{{ disks_mount }}"
+  loop: "{{ active_disks_mount }}"
 
 - name: Fail if UUID missing
-  fail:
+  ansible.builtin.fail:
     msg: "Missing UUID"
-  when: disks_check_blkid.stdout|length == 0
+  when: disks_check_blkid.stdout | length == 0
   loop_control:
     loop_var: disks_check_blkid
     label: "{{ disks_check_blkid.disk_mount }}"
@@ -40,7 +52,7 @@
     state: "directory"
   loop_control:
     loop_var: disk_mount
-  loop: "{{ disks_mount | selectattr('dir', 'defined') | rejectattr('dir', 'equalto', 'swap') }}"
+  loop: "{{ active_disks_mount | selectattr('dir', 'defined') | rejectattr('dir', 'equalto', 'swap') }}"
 
 - name: Mount filesystem
   ansible.posix.mount:
