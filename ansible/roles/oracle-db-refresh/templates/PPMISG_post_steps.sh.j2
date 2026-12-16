@@ -193,8 +193,10 @@ goldengate_setup () {
   # Execute the goldengate setup SQL script
   sqlplus -s "/ as sysdba" @${DB_SCRIPT_DIR}/goldengate_setup.sql
   [ `grep ORA- ${DB_SCRIPT_DIR}/goldengate_setup.log| wc -l ` -gt 0 ] && error "Failed during goldengate setup"
-  # recreate the db links
+  # Install the required db links and jobs
   ${GG_SQL_DIR}/install_mis_db_links.sh
+  ${GG_SQL_DIR}/install_mis_jobs.sh
+  ${GG_SQL_DIR}/switchover_mis_jobs.sh
   # start the gg processes from the determined SCN
   SCN=$(sqlplus -s "/ as sysdba" <<EOF
 set pages 0 head off feedback off verify off echo off
