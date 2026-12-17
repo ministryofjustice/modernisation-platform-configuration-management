@@ -31,14 +31,17 @@
     - goldengate-patches
     - install-patches
 
-- name: Install Oracle database patches required by GoldenGate
-  import_tasks: install_database_patches.yml
+# Control scripts (deploy on all hosts)
+- name: Deploy GoldenGate control scripts
+  import_tasks: deploy_control_scripts.yml
   tags:
     - goldengate
     - goldengate-install
-    - goldengate-software
-    - goldengate-patches
-    - install-database-patches
+    - goldengate-config
+    - goldengate-scripts
+    - goldengate-audit
+    - goldengate-mis
+    - deploy-scripts
 
 - name: Configure Oracle ASM
   import_tasks: configure_asm.yml
@@ -285,6 +288,8 @@
     - goldengate
     - goldengate-replicat
     - unregister-dml-handlers
+    - goldengate-audit
+    - goldengate-mis
 
 - name: Register DML Handlers used for Replicat processes
   import_tasks: register_dml_handlers.yml
@@ -292,19 +297,10 @@
     - goldengate
     - goldengate-config
     - goldengate-processes
-    - goldengate-replicat
-    - register-dml-handlers
-
-# Control scripts (deploy on all hosts)
-- name: Deploy GoldenGate control scripts
-  import_tasks: deploy_control_scripts.yml
-  tags:
-    - goldengate
-    - goldengate-config
-    - goldengate-scripts
     - goldengate-audit
     - goldengate-mis
-    - deploy-scripts
+    - goldengate-replicat
+    - register-dml-handlers
 
 - name: Install Cronjobs for GoldenGate housekeeping tasks
   import_tasks: install_cronjobs.yml
