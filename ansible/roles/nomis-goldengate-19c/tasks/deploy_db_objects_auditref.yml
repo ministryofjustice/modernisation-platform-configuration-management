@@ -50,7 +50,7 @@
         mode: "0644"
       loop: "{{ lookup('ansible.builtin.fileglob', role_path ~ '/templates/sql/auditref/*.j2', wantlist=True) }}"
 
-    - name: Run Auditref support package install
+    - name: Run MIS support package install
       ansible.builtin.shell: |
         . ~/.bash_profile
         export ORACLE_SID={{ oracle_goldengate_group.auditref.tns_alias }}
@@ -60,6 +60,26 @@
         . oraenv > /dev/null 2>&1
         cd {{ oracle_goldengate_sql_dir }}/auditref
         sqlplus -s / as sysdba @install_mis_packages.sql
+      args:
+        executable: /bin/bash
+      register: mis_config_output
+      # Do not fail on the MIS support package install as some packages such as ETL_MIS will not successfully compile in the auditref db
+      #failed_when: mis_config_output.rc != 0 or 'ORA-' in mis_config_output.stdout
+
+    - name: Show output of Auditref package install in logs
+      ansible.builtin.debug:
+        msg: "{{ item }}"
+      loop: "{{ ['MIS package install output:'] + (mis_config_output.stdout_lines | default([]) | map('trim') | select('truthy') | list) }}"
+
+    - name: Run Auditref support package install
+      ansible.builtin.shell: |
+        . ~/.bash_profile
+        export ORACLE_SID={{ oracle_goldengate_group.auditref.tns_alias }}
+        export ORACLE_HOME={{ oracle_goldengate_group.auditref.oracle_home }}
+        export PATH=${ORACLE_HOME}/bin:$PATH
+        export ORAENV_ASK=NO
+        . oraenv > /dev/null 2>&1
+        cd {{ oracle_goldengate_sql_dir }}/auditref
         sqlplus -s / as sysdba @install_auditref_packages.sql
       args:
         executable: /bin/bash

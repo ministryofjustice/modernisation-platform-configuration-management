@@ -1,4 +1,4 @@
-CREATE OR REPLACE PACKAGE BODY BODISTAGING.ETL_MIS
+CREATE OR REPLACE PACKAGE BODY {{ oracle_goldengate_sql_owner }}.ETL_MIS
 AS
   g_number PLS_INTEGER;
   g_user CONSTANT all_users.username%TYPE := SYS_CONTEXT('USERENV', 'CURRENT_USER');
@@ -710,3 +710,4 @@ END maintain_booking_seq;
 
 END etl_mis;
 /
+show errors

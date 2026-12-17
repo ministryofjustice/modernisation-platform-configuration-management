@@ -130,11 +130,14 @@ CREATE OR REPLACE PACKAGE BODY {{ oracle_goldengate_sql_owner }}.MIS_BATCH_PKG A
   ) RETURN DATE IS
     l_stop_point_date DATE;
     e_null_stop_point_date EXCEPTION;
+    l_sql VARCHAR2(2000);
+    l_link VARCHAR2(2000) := '{{ oracle_goldengate_group.source.tns_alias }}';
   BEGIN
-    SELECT stop_point_date
-      INTO l_stop_point_date
-      FROM {{ oracle_goldengate_group.source.schema_owner }}.MIS_STOP_POINTS@{{ oracle_goldengate_group.source.tns_alias }}
-     WHERE after_scn = p_after_scn;
+    l_sql := 'select stop_point_date from ' ||
+             '{{ oracle_goldengate_group.source.schema_owner }}.MIS_STOP_POINTS@' || l_link ||
+             ' where after_scn = :scn';
+    EXECUTE IMMEDIATE l_sql INTO l_stop_point_date
+      USING p_after_scn;
 
     IF l_stop_point_date IS NULL THEN
       RAISE e_null_stop_point_date;

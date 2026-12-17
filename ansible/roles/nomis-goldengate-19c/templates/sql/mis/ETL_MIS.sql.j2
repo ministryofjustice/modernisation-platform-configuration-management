@@ -1,4 +1,4 @@
-CREATE OR REPLACE PACKAGE BODISTAGING.etl_mis AUTHID CURRENT_USER
+CREATE OR REPLACE PACKAGE {{ oracle_goldengate_sql_owner }}.etl_mis AUTHID CURRENT_USER
 AS
 /* Author: David Potter (MOJ)
    Date Created: 22/02/2011
@@ -62,3 +62,4 @@ PROCEDURE maintain_booking_seq (
 
 END etl_mis;
 /
+show errors
