@@ -116,6 +116,12 @@
     - deploy-auditdata
     - deploy-auditdata-objects
 
+- name: Create missing AUDITDATA tables
+  import_tasks: create_missing_auditdata_tables.yml
+  tags:
+    - never
+    - create-missing-tables
+
 - name: Deploy MIS GoldenGate database objects (packages, control tables)
   import_tasks: deploy_db_objects_mis.yml
   tags:
@@ -134,18 +140,25 @@
     - goldengate-config
     - install-manager
 
-# Audit database processes (AUDITDATA and AUDITREF)
-- name: Install GoldenGate extract processes (Audit databases)
-  import_tasks: install_audit_extract.yml
-  when: run_auditdata or run_auditref
+- name: Unregister DML Handlers used for Replicat processes
+  import_tasks: unregister_dml_handlers.yml
+  tags:
+    - goldengate
+    - goldengate-replicat
+    - unregister-dml-handlers
+    - goldengate-audit
+    - goldengate-mis
+
+- name: Register DML Handlers used for Replicat processes
+  import_tasks: register_dml_handlers.yml
   tags:
     - goldengate
     - goldengate-config
     - goldengate-processes
     - goldengate-audit
-    - goldengate-extract
-    - install-extracts
-    - install-audit-extract
+    - goldengate-mis
+    - goldengate-replicat
+    - register-dml-handlers
 
 # Unregister Extract processes
 - name: Unregister Audit Extract processes
@@ -160,6 +173,19 @@
     - unregister-extracts
     - unregister-audit-extract
 
+# Audit database processes (AUDITDATA and AUDITREF)
+- name: Install GoldenGate extract processes (Audit databases)
+  import_tasks: install_audit_extract.yml
+  when: run_auditdata or run_auditref
+  tags:
+    - goldengate
+    - goldengate-config
+    - goldengate-processes
+    - goldengate-audit
+    - goldengate-extract
+    - install-extracts
+    - install-audit-extract
+
 # Register Extract processes
 - name: Register Audit Extract processes
   import_tasks: register_audit_extract.yml
@@ -173,18 +199,6 @@
     - register-extracts
     - register-audit-extract
 
-- name: Install GoldenGate replicat processes (Audit databases)
-  import_tasks: install_audit_replicat.yml
-  when: run_auditdata or run_auditref
-  tags:
-    - goldengate
-    - goldengate-config
-    - goldengate-processes
-    - goldengate-audit
-    - goldengate-replicat
-    - install-replicats
-    - install-audit-replicat
-
 - name: Unregister GoldenGate replicat processes (Audit databases)
   import_tasks: unregister_audit_replicat.yml
   when: run_auditdata or run_auditref
@@ -196,6 +210,18 @@
     - goldengate-replicat
     - unregister-replicats
     - unregister-audit-replicat
+
+- name: Install GoldenGate replicat processes (Audit databases)
+  import_tasks: install_audit_replicat.yml
+  when: run_auditdata or run_auditref
+  tags:
+    - goldengate
+    - goldengate-config
+    - goldengate-processes
+    - goldengate-audit
+    - goldengate-replicat
+    - install-replicats
+    - install-audit-replicat
 
 - name: Register GoldenGate replicat processes (Audit databases)
   import_tasks: register_audit_replicat.yml
@@ -210,6 +236,16 @@
     - register-audit-replicat
 
 # MIS database processes
+- name: Unregister MIS Extract processes
+  import_tasks: unregister_mis_extract.yml
+  when: run_mis
+  tags:
+    - goldengate
+    - goldengate-mis
+    - goldengate-extract
+    - unregister-extracts
+    - unregister-mis-extract
+
 - name: Install GoldenGate extract processes (MIS database)
   import_tasks: install_mis_extract.yml
   when: run_mis
@@ -221,17 +257,6 @@
     - goldengate-extract
     - install-extracts
     - install-mis-extract
-
-# Unregister Extract processes
-- name: Unregister MIS Extract processes
-  import_tasks: unregister_mis_extract.yml
-  when: run_mis
-  tags:
-    - goldengate
-    - goldengate-mis
-    - goldengate-extract
-    - unregister-extracts
-    - unregister-mis-extract
 
 # Register Extract processes
 - name: Register MIS Extract processes
@@ -282,26 +307,6 @@
     - register-replicats
     - register-mis-replicat
 
-- name: Unregister DML Handlers used for Replicat processes
-  import_tasks: unregister_dml_handlers.yml
-  tags:
-    - goldengate
-    - goldengate-replicat
-    - unregister-dml-handlers
-    - goldengate-audit
-    - goldengate-mis
-
-- name: Register DML Handlers used for Replicat processes
-  import_tasks: register_dml_handlers.yml
-  tags:
-    - goldengate
-    - goldengate-config
-    - goldengate-processes
-    - goldengate-audit
-    - goldengate-mis
-    - goldengate-replicat
-    - register-dml-handlers
-
 - name: Install Cronjobs for GoldenGate housekeeping tasks
   import_tasks: install_cronjobs.yml
   tags:
@@ -310,12 +315,6 @@
     - goldengate-config
     - goldengate-cronjobs
     - install-cronjobs
-
-- name: Create missing AUDITDATA tables
-  import_tasks: create_missing_auditdata_tables.yml
-  tags:
-    - never
-    - create-missing-tables
 
 # Database Scheduler jobs migration from STRMADMIN
 - name: Install database scheduler jobs (disabled initially)
