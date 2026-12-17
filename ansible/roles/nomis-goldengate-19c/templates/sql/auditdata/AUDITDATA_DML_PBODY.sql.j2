@@ -1260,6 +1260,8 @@ null;
   EXCEPTION
     WHEN NO_DATA_FOUND THEN
       audit_log_error(SQLCODE, SQLERRM, null, null, null, null, null, null, 'get_metadata_over_dblink');
+      RAISE_APPLICATION_ERROR(-20001, 'DDL generation failed for ' || pi_object_type || ' ' ||
+                              pi_object_owner || '."' || pi_object_name || '": ' || SQLERRM, TRUE);
     WHEN OTHERS THEN
       audit_log_error(SQLCODE, SQLERRM ||' Error line :' || DBMS_UTILITY.FORMAT_ERROR_BACKTRACE, null, null, null, null, null, null, 'get_metadata_over_dblink');
       IF h IS NOT NULL THEN
@@ -1280,7 +1282,8 @@ null;
           audit_log_error(SQLCODE, 'Error freeing metadata CLOB: '||SQLERRM,
                           null, null, null, null, null, null, 'get_metadata_over_dblink');
       END;
-      RAISE;
+      RAISE_APPLICATION_ERROR(-20001, 'DDL generation failed for ' || pi_object_type || ' ' ||
+                              pi_object_owner || '."' || pi_object_name || '": ' || SQLERRM, TRUE);
 
   END get_metadata_over_dblink;
 
