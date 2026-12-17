@@ -37,32 +37,6 @@
         mode: "0644"
       loop: "{{ lookup('ansible.builtin.fileglob', role_path ~ '/templates/sql/auditdata/*.j2', wantlist=True) }}"
 
-    - name: Run AuditData support package install
-      ansible.builtin.shell: |
-        . ~/.bash_profile
-        export ORACLE_SID={{ oracle_goldengate_group.auditdata.tns_alias }}
-        export ORACLE_HOME={{ oracle_goldengate_group.auditdata.oracle_home }}
-        export PATH=${ORACLE_HOME}/bin:$PATH
-        export ORAENV_ASK=NO
-        . oraenv > /dev/null 2>&1
-        cd {{ oracle_goldengate_sql_dir }}/auditdata
-        sqlplus -s / as sysdba @install_auditdata_packages.sql
-      args:
-        executable: /bin/bash
-      register: audit_config_output
-      failed_when: audit_config_output.rc != 0
-
-    - name: Show output of AuditData package install in logs
-      ansible.builtin.debug:
-        msg: "{{ item }}"
-      loop: "{{ ['AuditData package install output:'] + (audit_config_output.stdout_lines | default([]) | map('trim') | select('truthy') | list) }}"
-      when: "'ORA-' in audit_config_output.stdout or 'compilation errors' in audit_config_output.stdout"
-
-    - name: Fail if ORA errors found in output of AuditData package install
-      ansible.builtin.fail:
-        msg: "Errors found in output of AuditData package install: {{ audit_config_output.stdout }}"
-      when: "'ORA-' in audit_config_output.stdout or 'compilation errors' in audit_config_output.stdout"
-
     - name: Set execute permission for install_auditdata_db_links.sh script
       ansible.builtin.file:
         path: "{{ oracle_goldengate_sql_dir }}/auditdata/install_auditdata_db_links.sh"
@@ -90,3 +64,32 @@
       ansible.builtin.fail:
         msg: "Errors found in output of AuditData db links install: {{ audit_db_links_output.stdout }}"
       when: audit_db_links_output.rc != 0 or 'ORA-' in audit_db_links_output.stdout
+
+    - name: Run AuditData support package install
+      ansible.builtin.shell: |
+        . ~/.bash_profile
+        export ORACLE_SID={{ oracle_goldengate_group.auditdata.tns_alias }}
+        export ORACLE_HOME={{ oracle_goldengate_group.auditdata.oracle_home }}
+        export PATH=${ORACLE_HOME}/bin:$PATH
+        export ORAENV_ASK=NO
+        . oraenv > /dev/null 2>&1
+        cd {{ oracle_goldengate_sql_dir }}/auditdata
+        sqlplus -s / as sysdba @install_auditdata_packages.sql
+      args:
+        executable: /bin/bash
+      register: audit_config_output
+      failed_when: audit_config_output.rc != 0
+
+    - name: Show output of AuditData package install in logs
+      ansible.builtin.debug:
+        msg: "{{ item }}"
+      loop: "{{ ['AuditData package install output:'] + (audit_config_output.stdout_lines | default([]) | map('trim') | select('truthy') | list) }}"
+      when: "'ORA-' in audit_config_output.stdout or 'compilation errors' in audit_config_output.stdout"
+
+    - name: Fail if ORA errors found in output of AuditData package install
+      ansible.builtin.fail:
+        msg: "Errors found in output of AuditData package install: {{ audit_config_output.stdout }}"
+      when: "'ORA-' in audit_config_output.stdout or 'compilation errors' in audit_config_output.stdout"
+
+    - name: Create AUDITDATA mapping tables if local database is the audit database
+      import_tasks: create_missing_auditdata_tables.yml
