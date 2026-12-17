@@ -56,7 +56,7 @@
         - name: Download latest Oracle OPatch utility from S3
           amazon.aws.aws_s3:
             bucket: "{{ artefacts_s3_bucket_name }}"
-            object: "{{ artefacts_s3_bucket_path }}/{{ oracle_opatch_software }}"
+            object: "hmpps/oracle-19c-software/{{ oracle_opatch_software }}"
             dest: "{{ oracle_goldengate_software_dir }}/{{ oracle_opatch_software }}"
             mode: get
             overwrite: latest
