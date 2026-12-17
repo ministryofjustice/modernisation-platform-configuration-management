@@ -4,7 +4,7 @@ artefacts_s3_bucket_path: hmpps/oracle-goldengate-19c
 
 # This is version 19.1.0.0.4
 oracle_goldengate_software: V983658-01.zip
-oracle_opatch_software: p6880880_190000_Linux-x86-64.12.2.0.1.48.zip
+oracle_opatch_software: p6880880_190000_Linux-x86-64.12.2.0.1.53.zip
 
 oracle_goldengate_software_patches:
   ORA11g:
@@ -46,9 +46,12 @@ oracle_goldengate_dbuser: ggadmin
 
 # GoldenGate subdirectories under the home directory by default but trail and checkpoint directories can be overridden to point to different storage if needed
 oracle_goldengate_trail_dir: "{{ oracle_goldengate_home }}/dirdat"
+oracle_goldengate_credentialstore_dir: "{{ oracle_goldengate_home }}/dircrd"
 oracle_goldengate_param_dir: "{{ oracle_goldengate_home }}/dirprm"
 oracle_goldengate_report_dir: "{{ oracle_goldengate_home }}/dirrpt"
 oracle_goldengate_checkpoint_dir: "{{ oracle_goldengate_home }}/dirchk"
+oracle_goldengate_process_dir: "{{ oracle_goldengate_home }}/dirpcs"
+oracle_goldengate_dump_dir: "{{ oracle_goldengate_home }}/dirdmp"
 oracle_goldengate_scripts_dir: "/home/oracle/admin/goldengate/scripts"
 oracle_goldengate_sql_dir: "/home/oracle/admin/goldengate/sql"
 oracle_goldengate_log_dir: "/home/oracle/admin/goldengate/logs"
@@ -59,10 +62,13 @@ oracle_goldengate_admin_log_retention_days: 30
 
 oracle_goldengate_directories:
   - "{{ oracle_goldengate_trail_dir }}"
+  - "{{ oracle_goldengate_credentialstore_dir }}"
   - "{{ oracle_goldengate_param_dir }}"
   - "{{ oracle_goldengate_report_dir }}"
   - "{{ oracle_goldengate_checkpoint_dir }}"
   - "{{ oracle_goldengate_scripts_dir }}"
+  - "{{ oracle_goldengate_process_dir }}"
+  - "{{ oracle_goldengate_dump_dir }}"
   - "{{ oracle_goldengate_sql_dir }}"
   - "{{ oracle_goldengate_log_dir }}"
 

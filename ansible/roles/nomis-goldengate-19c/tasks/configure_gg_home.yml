@@ -12,11 +12,12 @@
       ansible.builtin.set_fact:
         gg_home_exists: "{{ gg_home_stat.stat.exists }}"
 
-# check if {{ oracle_goldengate_trail_dir }} exists and store as a fact for use in the installation task to determine if we need to create it during installation or if it already exists from a previous installation and we can skip creating it again. This allows us to re-run the configuration tasks without re-installing the software which is useful for testing and development.
-- name: Check if GoldenGate trail directory exists and set as fact
-  ansible.builtin.stat:
-    path: "{{ oracle_goldengate_trail_dir }}"
-  register: gg_trail_dir
-- name: Set GoldenGate trail directory exists as a fact for use in installation task
-  ansible.builtin.set_fact:
-    gg_trail_dir_exists: "{{ gg_trail_dir.stat.exists }}"
+# create directories in {{ oracle_goldengate_directories }}
+- name: Create Oracle GoldenGate directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ oracle_goldengate_owner }}"
+    group: "{{ oracle_goldengate_osgroup }}"
+    mode: '0755'
+  loop: "{{ oracle_goldengate_directories }}"
