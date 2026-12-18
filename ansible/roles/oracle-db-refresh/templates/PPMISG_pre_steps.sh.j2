@@ -37,7 +37,9 @@ goldengate_reset () {
   GG_SQL_DIR=/home/oracle/admin/goldengate/sql
   GG_HOME=/u01/app/oracle/product/goldengate/19c
   info "Stopping all goldengate processes"
-  ${GG_SCRIPT_DIR}/ogg_control.sh stop mis both >> ${DB_SCRIPT_DIR}/goldengate_reset.log 2>&1
+  ${GG_SCRIPT_DIR}/ogg_control.sh forcestop mis replicat >> ${DB_SCRIPT_DIR}/goldengate_reset.log 2>&1
+  ${GG_SCRIPT_DIR}/ogg_control.sh forcestop mis extract >> ${DB_SCRIPT_DIR}/goldengate_reset.log 2>&1
+  sleep 30
   info "Delete trail files"
   rm -rf ${GG_HOME}/dirdat/mis/* > /dev/null >> ${DB_SCRIPT_DIR}/goldengate_reset.log 2>&1
   info "Delete checkpoint files"

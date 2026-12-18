@@ -22,11 +22,12 @@ STREAM=$2
 PROCESS_TYPE=${3:-both}
 
 usage() {
-    echo "Usage: $0 {start|stop|status|restart} {all|manager|auditdata|auditref|mis} {extract|replicat|both}"
+    echo "Usage: $0 {start|stop|forcestop|status|restart} {all|manager|auditdata|auditref|mis} {extract|replicat|both}"
     echo ""
     echo "Examples:"
     echo "  $0 start manager                - Start the GoldenGate Manager process"
     echo "  $0 stop manager                 - Stop the GoldenGate Manager process"
+    echo "  $0 forcestop manager            - Force stop the GoldenGate Manager process"
     echo "  $0 status manager               - Show Manager status"
     echo "  $0 start auditdata both         - Start both extract and replicat for auditdata"
     echo "  $0 stop auditref extract        - Stop only extract for auditref"
@@ -151,25 +152,26 @@ start_process() {
 stop_process() {
     local stream=$1
     local type=$2
+    local force=$3
     
     case "${stream}_${type}" in
         auditdata_extract)
-            ${SCRIPTS_DIR}/stop_extract_auditdata.sh
+            ${SCRIPTS_DIR}/stop_extract_auditdata.sh ${force:+-f}
             ;;
         auditdata_replicat)
-            ${SCRIPTS_DIR}/stop_replicat_auditdata.sh
+            ${SCRIPTS_DIR}/stop_replicat_auditdata.sh ${force:+-f}
             ;;
         auditref_extract)
-            ${SCRIPTS_DIR}/stop_extract_auditref.sh
+            ${SCRIPTS_DIR}/stop_extract_auditref.sh ${force:+-f}
             ;;
         auditref_replicat)
-            ${SCRIPTS_DIR}/stop_replicat_auditref.sh
+            ${SCRIPTS_DIR}/stop_replicat_auditref.sh ${force:+-f}
             ;;
         mis_extract)
-            ${SCRIPTS_DIR}/stop_extract_mis.sh
+            ${SCRIPTS_DIR}/stop_extract_mis.sh ${force:+-f}
             ;;
         mis_replicat)
-            ${SCRIPTS_DIR}/stop_replicat_mis.sh
+            ${SCRIPTS_DIR}/stop_replicat_mis.sh ${force:+-f}
             ;;
         *)
             echo "Unknown stream/type combination: ${stream}/${type}"
@@ -222,6 +224,34 @@ case "$ACTION" in
         fi
         ;;
         
+    forcestop)
+        if [ "$STREAM" == "manager" ]; then
+            echo "Force stopping Manager..."
+            stop_manager force
+        else
+            if [ "$STREAM" == "all" ]; then
+                STREAMS="auditdata auditref mis"
+            else
+                STREAMS="$STREAM"
+            fi
+
+            for s in $STREAMS; do
+                if [ "$PROCESS_TYPE" == "both" ] || [ "$PROCESS_TYPE" == "replicat" ]; then
+                    echo "Force stopping Replicat for $s..."
+                    stop_process $s replicat force
+                fi
+                if [ "$PROCESS_TYPE" == "both" ] || [ "$PROCESS_TYPE" == "extract" ]; then
+                    echo "Force stopping Extract for $s..."
+                    stop_process $s extract force
+                fi
+            done
+
+            if [ "$STREAM" == "all" ]; then
+                echo "Force stopping Manager..."
+                stop_manager
+            fi
+        fi
+        ;;
     stop)
         if [ "$STREAM" == "manager" ]; then
             echo "Stopping Manager..."

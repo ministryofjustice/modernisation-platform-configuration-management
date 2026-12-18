@@ -6,6 +6,12 @@ ORACLE_SID={{ oracle_goldengate_group.auditdata.tns_alias }}
 ORAENV_ASK=NO
 . oraenv > /dev/null
 
+# if -f specified do a force stop
+FORCE_STOP=""
+if [ "$1" == "-f" ]; then
+    FORCE_STOP="!"
+fi
+
 GGHOME={{ oracle_goldengate_home }}
 EXTRACT_NAME={{ oracle_goldengate_group.auditdata.extract_name }}
 LOG={{ oracle_goldengate_log_dir }}/ogg_control.log
@@ -20,7 +26,7 @@ echo "Stopping Extract ${EXTRACT_NAME}..."
 echo "$(date '+%Y-%m-%d %H:%M:%S') - STOP EXTRACT ${EXTRACT_NAME}" >>"$LOG"
 
 ./ggsci << EOF >>"$LOG" 2>&1
-STOP EXTRACT ${EXTRACT_NAME}
+STOP EXTRACT ${EXTRACT_NAME} ${FORCE_STOP}
 INFO EXTRACT ${EXTRACT_NAME}
 EXIT
 EOF
