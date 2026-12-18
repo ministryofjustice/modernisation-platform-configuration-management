@@ -164,5 +164,11 @@ bash_profile: |
   export GG_HOME={{ oracle_goldengate_home }}
   export PATH=$GG_HOME:$PATH
   export LD_LIBRARY_PATH=$GG_HOME:$ORACLE_HOME/lib
+  export ORAENV_ASK=NO
   alias gg='cd $GG_HOME; ./ggsci'
   alias cdgg='cd $GG_HOME'
+  alias mis='export ORACLE_SID={{ oracle_goldengate_group_defaults.mis.tns_alias }}; . oraenv'
+  alias aud='export ORACLE_SID={{ oracle_goldengate_group_defaults.auditdata.tns_alias }}; . oraenv'
+  alias asm='export ORACLE_SID=+ASM; . oraenv'
+  alias sql='sqlplus / as sysdba'
+  
