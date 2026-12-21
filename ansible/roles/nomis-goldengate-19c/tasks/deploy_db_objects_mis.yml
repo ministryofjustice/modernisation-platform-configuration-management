@@ -43,34 +43,6 @@
         mode: "0644"
       loop: "{{ lookup('ansible.builtin.fileglob', role_path ~ '/templates/sql/mis/*.j2', wantlist=True) }}"
 
-    - name: Set execute permission for install_mis_db_links.sh script
-      ansible.builtin.file:
-        path: "{{ oracle_goldengate_sql_dir }}/mis/install_mis_db_links.sh"
-        owner: "{{ oracle_goldengate_owner }}"
-        group: "{{ oracle_goldengate_osgroup }}"
-        mode: "0750"
-
-    - name: Run mis db links install script install_mis_db_links.sh
-      ansible.builtin.shell: |
-        . ~/.bash_profile
-        cd {{ oracle_goldengate_sql_dir }}/mis
-        ./install_mis_db_links.sh
-      args:
-        executable: /bin/bash
-      register: mis_db_links_output
-      failed_when: mis_db_links_output.rc != 0 or 'ORA-' in mis_db_links_output.stdout
-
-    - name: Show output of mis db links install in logs
-      ansible.builtin.debug:
-        msg: "{{ item }}"
-      loop: "{{ ['mis db links install output:'] + (mis_db_links_output.stdout_lines | default([]) | map('trim') | select('truthy') | list) }}"
-      when: mis_db_links_output.rc != 0 or 'ORA-' in mis_db_links_output.stdout
-
-    - name: Fail if ORA errors found in output of mis db links install
-      ansible.builtin.fail:
-        msg: "Errors found in output of mis db links install: {{ mis_db_links_output.stdout }}"
-      when: mis_db_links_output.rc != 0
-
     - name: Run MIS support package install
       ansible.builtin.shell: |
         . ~/.bash_profile

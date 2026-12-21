@@ -77,6 +77,14 @@
     - deploy-auditref
     - deploy-auditref-objects
 
+- name: Deploy AuditData GoldenGate db links
+  import_tasks: deploy_db_links_auditdata.yml
+  tags:
+    - goldengate-database-config
+    - deploy-auditdata
+    - deploy-auditdata-objects
+    - deploy-auditdata-db-links
+
 - name: Deploy AuditData GoldenGate database objects (packages, control tables)
   import_tasks: deploy_db_objects_auditdata.yml
   tags:
@@ -92,6 +100,14 @@
     - deploy-auditdata
     - deploy-auditdata-objects
     - create-missing-tables
+
+- name: Deploy MIS GoldenGate DB Links
+  import_tasks: deploy_db_links_mis.yml
+  tags:
+    - goldengate-database-config
+    - deploy-mis
+    - deploy-mis-objects
+    - deploy-mis-db-links
 
 - name: Deploy MIS GoldenGate database objects (packages, control tables)
   import_tasks: deploy_db_objects_mis.yml
