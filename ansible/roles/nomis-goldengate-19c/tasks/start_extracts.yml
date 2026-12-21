@@ -8,7 +8,11 @@
     export ORAENV_ASK=NO
     . oraenv > /dev/null
     cd {{ oracle_goldengate_scripts_dir }}
+    {% if oracle_goldengate_extract_start_mode == 'scn' and oracle_goldengate_extract_start_scn != '' %}
+    ./start_extract_auditdata.sh {{ oracle_goldengate_extract_start_scn | quote }}
+    {% else %}
     ./ogg_control.sh start auditdata extract
+    {% endif %}
   args:
     executable: /bin/bash
     chdir: "{{ oracle_goldengate_home }}"
@@ -26,7 +30,11 @@
     export ORAENV_ASK=NO
     . oraenv > /dev/null
     cd {{ oracle_goldengate_scripts_dir }}
+    {% if oracle_goldengate_extract_start_mode == 'scn' and oracle_goldengate_extract_start_scn != '' %}
+    ./start_extract_auditref.sh {{ oracle_goldengate_extract_start_scn | quote }}
+    {% else %}
     ./ogg_control.sh start auditref extract
+    {% endif %}
   args:
     executable: /bin/bash
     chdir: "{{ oracle_goldengate_home }}"
@@ -44,7 +52,11 @@
     export ORAENV_ASK=NO
     . oraenv > /dev/null
     cd {{ oracle_goldengate_scripts_dir }}
+    {% if oracle_goldengate_extract_start_mode == 'scn' and oracle_goldengate_extract_start_scn != '' %}
+    ./start_extract_mis.sh {{ oracle_goldengate_extract_start_scn | quote }}
+    {% else %}
     ./ogg_control.sh start mis extract
+    {% endif %}
   args:
     executable: /bin/bash
     chdir: "{{ oracle_goldengate_home }}"
