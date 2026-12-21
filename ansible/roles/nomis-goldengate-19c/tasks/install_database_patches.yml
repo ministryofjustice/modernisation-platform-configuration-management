@@ -1,4 +1,7 @@
 ---
+# This task is no longer being run as it fails to apply database patches correctly in certain environments.
+# We'll use the workaround of manually compiling the package prvtlmpg.plb provided in the GG home directory
+# through task create_gg_dbusers_single.
 # Apply Oracle RDBMS (database) patches required by GoldenGate to the mining databases' Oracle Home.
 # Unlike install_patches.yml (which patches the GoldenGate software home), these patches must be
 # applied to the database's own Oracle Home and are only relevant on hosts running the mis or

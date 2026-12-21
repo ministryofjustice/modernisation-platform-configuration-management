@@ -90,6 +90,3 @@
       ansible.builtin.fail:
         msg: "Errors found in output of AuditData package install: {{ audit_config_output.stdout }}"
       when: "'ORA-' in audit_config_output.stdout or 'compilation errors' in audit_config_output.stdout"
-
-    - name: Create AUDITDATA mapping tables if local database is the audit database
-      import_tasks: create_missing_auditdata_tables.yml
