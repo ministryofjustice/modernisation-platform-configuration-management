@@ -24,3 +24,4 @@ jobs:
     uses: ministryofjustice/modernisation-platform-github-actions/.github/workflows/reusable-code-quality.yml@95a3313033d7a4e8c8c651140b8eec3c93dfeb21 # v6.5.2
     with:
       validate_all_codebase: ${{ github.event_name != 'pull_request' && 'true' || 'false' }}
+      free_disk_space: true
