@@ -23,8 +23,11 @@ dependencies_bucket:
   name: mod-platform-image-artefact-bucket20230203091453221500000001
   arn: arn:aws:s3:::mod-platform-image-artefact-bucket20230203091453221500000001
 # Only used for dupicating databases from source during migration using the oracle-db-duplicate role
-# Eventually these will be removed once the RMAN catalog database has been migrated across
-catalog_tns: "(DESCRIPTION=(LOAD_BALANCE=OFF)(FAILOVER=ON)(CONNECT_TIMEOUT=10)(RETRY_COUNT=3)(ADDRESS_LIST=(ADDRESS=(PROTOCOL=TCP)(HOST=10.161.98.92)(PORT=1521)))(CONNECT_DATA=(SERVER=DEDICATED)(SERVICE_NAME=DCAT_TAF)))"
+# Eventually these will be removed once the RMAN catalog database has been migrated across.
+# NOTE:  Legacy Training actually uses the Development Catalog but we are not allowed to
+#        connect to that from a production environment, so we will need to move the RMAN
+#        catalog contents from DCAT to PCAT prior to running the migration.
+catalog_tns: "(DESCRIPTION=(LOAD_BALANCE=OFF)(FAILOVER=ON)(CONNECT_TIMEOUT=10)(RETRY_COUNT=3)(ADDRESS_LIST=(ADDRESS=(PROTOCOL=TCP)(HOST=10.160.98.88)(PORT=1521)))(CONNECT_DATA=(SERVER=DEDICATED)(SERVICE_NAME=PCAT_TAF)))"
 source_db: "TRNDA"
 s3_source_bucket: "eu-west-2-dt-training-oracledb-backups"
 high_availability_count:
