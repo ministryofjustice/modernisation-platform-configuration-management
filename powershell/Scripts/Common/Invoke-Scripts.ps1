@@ -18,9 +18,9 @@
 
 [CmdletBinding()]
 param (
+    [switch]$Patch,
     [Parameter(Mandatory)][AllowEmptyCollection()][object[]]$InstallScripts,
-    [Parameter(Mandatory)][AllowEmptyCollection()][object[]]$PatchScripts,
-    [switch]$Patch
+    [Parameter(Mandatory)][AllowEmptyCollection()][object[]]$PatchScripts
 )
 
 $ErrorActionPreference = "Stop"
