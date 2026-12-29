@@ -49,7 +49,7 @@ foreach ($Script in $Scripts) {
         Write-Error "Unexpected Script type in InstallScripts/PatchScripts for $Script"
     }
 
-    # using . syntax instead of & to ensure WhatIf/Verbose pass through
+    # using . syntax instead of & to ensure WhatIf/Verbose pass through
     if ($null -ne $ScriptArg -and $ScriptArg.Count -gt 0) {
         Write-Output ("START $ScriptCmd " + ($ScriptArg | ConvertTo-Json -Compress))
         . $ScriptCmd @ScriptArg
