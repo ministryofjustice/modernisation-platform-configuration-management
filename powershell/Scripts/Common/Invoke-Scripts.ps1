@@ -18,8 +18,8 @@
 
 [CmdletBinding()]
 param (
-    [Parameter(Mandatory)][object[]]$InstallScripts,
-    [Parameter(Mandatory)][object[]]$PatchScripts,
+    [Parameter(Mandatory)][AllowEmptyCollection()][object[]]$InstallScripts,
+    [Parameter(Mandatory)][AllowEmptyCollection()][object[]]$PatchScripts,
     [switch]$Patch
 )
 
