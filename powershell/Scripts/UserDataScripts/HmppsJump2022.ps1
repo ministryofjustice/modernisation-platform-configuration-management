@@ -3,7 +3,7 @@ param (
   [switch]$Patch
 )
 
-$InstallScript = @()
+$InstallScripts = @()
 $OriginalInstallScripts = @(
     "../Common/Set-LocalFirewallOff.ps1",
     "../Common/Set-IPv4Preferred.ps1",
