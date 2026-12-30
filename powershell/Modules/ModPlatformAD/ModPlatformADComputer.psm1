@@ -51,7 +51,7 @@ function Rename-ModPlatformADComputer {
     $NewHostname = $InstanceId
   }
   if ($NewHostname -ne $PendingName) {
-    Write-Information "Renaming EC2 instance to $NewHostname and then rebooting"
+    Write-Host "Renaming EC2 instance to $NewHostname and then rebooting"
     if (-not $ModPlatformADCredential) {
       Rename-Computer -NewName $NewHostname -Force
     } else {
@@ -59,7 +59,7 @@ function Rename-ModPlatformADComputer {
     }
     Return $NewHostname
   } elseif ($PendingName -ne $env:COMPUTERNAME){
-    Write-Information "Reboot required to complete rename to $PendingName"
+    Write-Host "Reboot required to complete rename to $PendingName"
     Return $PendingName
   } else {
     Write-Verbose "EC2 instance already named correctly"
@@ -111,12 +111,12 @@ function Add-ModPlatformADComputer {
 
   # Install powershell features if missing
   if (-not (Get-Module -ListAvailable -Name "ActiveDirectory")) {
-    Write-Information "Installing RSAT-AD-PowerShell feature"
+    Write-Host "Installing RSAT-AD-PowerShell feature"
     Install-WindowsFeature -Name "RSAT-AD-PowerShell" -IncludeAllSubFeature
   }
 
   # Join the domain
-  Write-Information "Joining $env:COMPUTERNAME to ${DomainNameFQDN} domain"
+  Write-Host "Joining $env:COMPUTERNAME to ${DomainNameFQDN} domain"
   Add-Computer -DomainName $DomainNameFQDN -Credential $ModPlatformADCredential -Verbose -Force
   Return $true
 }
@@ -156,13 +156,13 @@ function Remove-ModPlatformADComputer {
 
   # Install powershell features if missing
   if (-not (Get-Module -ListAvailable -Name "ActiveDirectory")) {
-    Write-Information "Installing RSAT-AD-PowerShell feature"
+    Write-Host "Installing RSAT-AD-PowerShell feature"
     Install-WindowsFeature -Name "RSAT-AD-PowerShell" -IncludeAllSubFeature
   }
 
   # Join the domain
   $DomainNameFQDN = (Get-WmiObject -Class Win32_ComputerSystem).Domain
-  Write-Information "Removing $env:COMPUTERNAME from ${DomainNameFQDN} domain"
+  Write-Host "Removing $env:COMPUTERNAME from ${DomainNameFQDN} domain"
   Remove-Computer -Credential $ModPlatformADCredential -Verbose -Force
   Return $true
 }
