@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param (
-  [Parameter(Position = 0)][switch]$Patch
+  [switch]$Patch
 )
 
 $InstallScripts = @()
@@ -43,5 +43,7 @@ $PatchScripts = @(
     "../AmazonCloudWatchAgent/Install-AmazonCloudWatchAgent.ps1"
 )
 
-. ../Common/Invoke-Scripts.ps1 -InstallScripts $InstallScripts -PatchScripts $PatchScripts -Patch:$Patch
+Write-Output "Patch Option set to $Patch"
+
+# . ../Common/Invoke-Scripts.ps1 -InstallScripts $InstallScripts -PatchScripts $PatchScripts -Patch:$Patch
 exit $LASTEXITCODE
