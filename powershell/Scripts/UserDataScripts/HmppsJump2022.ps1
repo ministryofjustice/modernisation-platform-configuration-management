@@ -3,8 +3,7 @@ param (
   [switch]$Patch
 )
 
-$InstallScripts = @()
-$OriginalInstallScripts = @(
+$InstallScripts = @(
     "../Common/Set-LocalFirewallOff.ps1",
     "../Common/Set-IPv4Preferred.ps1",
     "../Common/Set-TimezoneGMT.ps1",
@@ -43,7 +42,5 @@ $PatchScripts = @(
     "../AmazonCloudWatchAgent/Install-AmazonCloudWatchAgent.ps1"
 )
 
-Write-Output "Patch Option set to $Patch"
-
-# . ../Common/Invoke-Scripts.ps1 -InstallScripts $InstallScripts -PatchScripts $PatchScripts -Patch:$Patch
+. ../Common/Invoke-Scripts.ps1 -InstallScripts $InstallScripts -PatchScripts $PatchScripts -Patch:$Patch
 exit $LASTEXITCODE
