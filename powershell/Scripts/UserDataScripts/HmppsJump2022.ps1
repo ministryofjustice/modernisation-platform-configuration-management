@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param (
-  [switch]$Patch
+  [Parameter(Position = 0)][switch]$Patch
 )
 
 $InstallScripts = @()
