@@ -131,10 +131,11 @@ if ($InstallAmazonCloudWatchAgent) {
 $prevErrorActionPreference = $ErrorActionPreference
 $CustomConfig = $null
 $ErrorActionPreference = "Continue"
-$CustomConfig = aws ssm get-parameter --name cloud-watch-config-windows --with-decryption --query Parameter.Value --output text
+$CustomConfig = aws ssm get-parameter --name cloud-watch-config-windows --with-decryption --query Parameter.Value --output text 2>$null
 if ($LASTEXITCODE -ne 0) {
   Write-Output "Failed to retrieve cloud-watch-config-windows ssm-parameter, using config from git repo"
   $CustomConfig = $null
+  $global:LASTEXITCODE = 0
 }
 if ($CustomConfig) {
   $ExistingConfigPath = "C:\ProgramData\Amazon\AmazonCloudWatchAgent\Configs\ssm_cloud-watch-config-windows"
