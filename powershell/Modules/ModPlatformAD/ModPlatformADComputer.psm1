@@ -50,6 +50,11 @@ function Rename-ModPlatformADComputer {
   } elseif ($NewHostname -eq "instanceId") {
     $NewHostname = $InstanceId
   }
+
+  if ($NewHostname.Length -gt 15) {
+    throw "Error renaming EC2 instance as hostname longer than 15 chars: $NewHostname"
+  }
+
   if ($NewHostname -ne $PendingName) {
     Write-Host "Renaming EC2 instance to $NewHostname and then rebooting"
     if (-not $ModPlatformADCredential) {
