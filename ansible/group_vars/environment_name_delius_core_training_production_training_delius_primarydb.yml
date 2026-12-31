@@ -4,7 +4,13 @@ database_taf_service: TRNDA_TAF
 database_primary_unique: TRNDA
 database_primary_sid: TRNDA
 rman_level_0_backup_duration_target: "03:00"
-rman_retention_policy: RECOVERY WINDOW OF 28 DAYS
+# Because we flashback the Training database on a weekly basis we must always keep a 
+# backup available from before the TRAINING restore point was first created.
+# We therefore set the retention policy to 2 years as we will almost certainly have
+# had at least one data input week during this period (typically there are 4 per year)
+# The training database is not very large so a long recovery window does not take
+# excessive amount of space.
+rman_retention_policy: RECOVERY WINDOW OF 731 DAYS
 cfo_database_directory: "/u01/app/oracle/admin/{{ database_global_database }}/cfo"
 delius_users:
   bbuchan_dba:
