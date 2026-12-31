@@ -22,7 +22,8 @@
     Optionally specify location to clone repo, otherwise temp dir is used
 
 .PARAMETER Username
-    Optionally specify a username to run the script under. Only parameters passed in via ScriptArgList will work.
+    Optionally specify a username to run the script under. Only parameters passed in via ScriptArgList will work
+    since flattening of hashtable arguments doesn't work well across remoting boundaries.
     Use tag.username to extract the username from a tag of your choosing, e.g. username
 
 .EXAMPLE
@@ -56,40 +57,27 @@ Set-Location -Path $GitCloneDir
 
 if (Test-Path -Path $GitRepo) {
    Write-Output "Removing existing git clone directory"
-   cmd /c "rd $GitRepo /s /q"
+   # Remove-Item fails with in powershell 5.1 with long paths
+   cmd /c "rd /s /q `"$GitRepo`""
 }
 
 Write-Output "git config --global http.sslBackend openssl"
 git config --global http.sslBackend "openssl" # without this, git clone intermittently fails
 
-$attempts = 10
-$attemptCount = 1
-$downloaded = $false
-
-while (-not $downloaded -and $attemptCount -le $attempts) {
-  Write-Output "Attempt $attemptCount of $attempts : git clone https://github.com/${GitOrg}/${GitRepo}.git into $GitCloneDir"
-  git -c core.longpaths=true clone --ipv4 --quiet "https://github.com/${GitOrg}/${GitRepo}.git"
-
-  if ($LASTEXITCODE -eq 0) {
-    Write-Output "Repository cloned successfully on attempt $attemptCount"
-    $downloaded = $true
-  }
-  else {
-    Write-Output "Failed to clone repository on attempt $attemptCount. Retrying..."
-    if ($attemptCount -le $attempts) {
-      Write-Output "Waiting 20 seconds before retrying..."
-      Start-Sleep -Seconds 20
-      $attemptCount++
-    }
-    else {
-      Write-Error "Failed to clone repository after $attempts attempts"
-      Exit 1
-    }
-  }
+Write-Output "git clone https://github.com/${GitOrg}/${GitRepo}.git into $GitCloneDir"
+git -c core.longpaths=true clone --ipv4 --quiet "https://github.com/${GitOrg}/${GitRepo}.git"
+if ($LASTEXITCODE -ne 0) {
+  Write-Error "Failed to clone repository"
+  Exit 1
 }
+
 Set-Location -Path $GitRepo
 if ($GitBranch -ne "main") {
   git checkout "${GitBranch}"
+  if ($LASTEXITCODE -ne 0) {
+    Write-Error "Failed to checkout branch ${GitBranch}"
+    Exit 1
+  }
 }
 $ModulePath = Join-Path (Join-Path $GitCloneDir $GitRepo) (Join-Path "powershell" "Modules")
 if (-not $env:PSModulePath.Split(";").Contains($ModulePath)) {
@@ -120,7 +108,7 @@ if ($Script) {
     $ADConfig = Get-ModPlatformADConfig
     $ADSecret = Get-ModPlatformADSecret $ADConfig
     if (-not ($ADSecret.ContainsKey("$Username"))) {
-      Write-Error ("Cannot find username '$Username' in secret " + $ModPlatformADConfig.SecretName)
+      Write-Error ("Cannot find username '$Username' in secret " + $ADConfig.SecretName)
       Exit 1
     }
     $SecurePassword = ConvertTo-SecureString $ADSecret.$Username -AsPlainText -Force
@@ -131,7 +119,7 @@ if ($Script) {
     Write-Output "Script Output: "
     $ScriptOutput
     if (($ScriptOutput | Select-String -Pattern 'completed with ExitCode (\d+)') -match 'completed with ExitCode (\d+)') {
-      $ScriptExitCode = $Matches[1]
+      $ScriptExitCode = [int]$Matches[1]
     } else {
       Write-Error "Could not extract ExitCode from script output"
       $ScriptExitCode = 1
@@ -142,19 +130,47 @@ if ($Script) {
     $RelativeScriptDir = Split-Path -Parent $Script
     $ScriptFilename = Split-Path -Leaf $Script
     Set-Location -Path (Join-Path (Join-Path "powershell" "Scripts") $RelativeScriptDir)
-    if ($ScriptArgs) {
-      if ($ScriptArgsList) {
-        Write-Error "Both -ScriptArgs and -ScriptArgsList set, only use one of them"
-        Exit 1
+
+    $global:LASTEXITCODE = 0
+    $ScriptExitCode = $null
+    try {
+      if ($ScriptArgs) {
+        if ($ScriptArgsList) {
+          Write-Error "Both -ScriptArgs and -ScriptArgsList set, only use one of them"
+          $ScriptExitCode = 1
+          Exit 1
+        }
+        . ./$ScriptFilename @ScriptArgs
+      } elseif ($ScriptArgsList) {
+        $ParsedArgs = @{}
+        for ($i = 0; $i -lt $ScriptArgsList.Count; $i++) {
+          $token = $ScriptArgsList[$i]
+          if ($token.StartsWith("-")) {
+            $name = $token.TrimStart("-")
+            if (($i + 1) -lt $ScriptArgsList.Count -and -not $ScriptArgsList[$i + 1].StartsWith("-")) {
+              $ParsedArgs[$name] = $ScriptArgsList[$i + 1]
+              $i++
+            } else {
+              $ParsedArgs[$name] = $true
+            }
+          }
+        }
+        . ./$ScriptFilename @ParsedArgs
+      } else {
+        . ./$ScriptFilename
       }
-      . ./$ScriptFilename @ScriptArgs
-    } elseif ($ScriptArgsList) {
-      . ./$ScriptFilename @ScriptArgsList
-    } else {
-      . ./$ScriptFilename
+      $ScriptExitCode = $LASTEXITCODE
     }
-    $ScriptExitCode = $LASTEXITCODE
-    Write-Output "Script $ScriptFilename completed with ExitCode $ScriptExitCode"
+    catch {
+      $ScriptExitCode = if ($LASTEXITCODE -ne 0) { $LASTEXITCODE } else { 1 }
+      throw
+    }
+    finally {
+      if ($null -eq $ScriptExitCode) {
+        $ScriptExitCode = $LASTEXITCODE
+      }
+      Write-Output "Script $ScriptFilename completed with ExitCode $ScriptExitCode"
+    }
     Exit $ScriptExitCode
   }
 } else {

@@ -70,7 +70,7 @@ function Test-FileAccessibility {
     }
     catch {
       Write-Output "Attempt $retryCount File is not accessible. Retrying in $DelaySeconds seconds..."
-      Start-Sleep -Seconds $
+      Start-Sleep -Seconds $DelaySeconds
     }
   }
 
@@ -113,21 +113,29 @@ if ($InstallAmazonCloudWatchAgent) {
     $LocalMsiPath = Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath "amazon-cloudwatch-agent.msi"
     Invoke-WebRequest $CloudWatchInstallUrl -OutFile $LocalMsiPath -UseBasicParsing
     $accessResult = Test-FileAccessibility -FilePath $LocalMsiPath
-    if ($accessResult) {
-      Start-Process -FilePath "msiexec.exe" -ArgumentList "/i `"$LocalMsiPath`" /quiet /norestart" -Wait
+    if (-not $accessResult) {
+      Remove-ItemWithRetry -Path $LocalMsiPath
+      throw "Downloaded MSI not accessible: $LocalMsiPath"
     }
+    $msiProcess = Start-Process -FilePath "msiexec.exe" -ArgumentList "/i `"$LocalMsiPath`" /quiet /norestart" -Wait -PassThru
     Remove-ItemWithRetry -Path $LocalMsiPath
-    $CloudWatchInstallEtag | Out-File $CloudWatchInstallEtagPath
+    if ($msiProcess.ExitCode -notin 0, 3010) {
+      throw "msiexec.exe failed installing AmazonCloudWatchAgent with exit code $($msiProcess.ExitCode)."
+    }
+    $CloudWatchInstallEtag | Out-File -FilePath $CloudWatchInstallEtagPath -NoNewline
   }
 }
 
 # Use SSM parameter if configured, otherwise fall back and use file from repo
 # Use AWS CLI to avoid powershell compatibility versions between different OS
+$prevErrorActionPreference = $ErrorActionPreference
 $CustomConfig = $null
-try {
-  $CustomConfig = aws ssm get-parameter --name cloud-watch-config-windows --with-decryption --query Parameter.Value --output text
-} catch {
+$ErrorActionPreference = "Continue"
+$CustomConfig = aws ssm get-parameter --name cloud-watch-config-windows --with-decryption --query Parameter.Value --output text 2>$null
+if ($LASTEXITCODE -ne 0) {
   Write-Output "Failed to retrieve cloud-watch-config-windows ssm-parameter, using config from git repo"
+  $CustomConfig = $null
+  $global:LASTEXITCODE = 0
 }
 if ($CustomConfig) {
   $ExistingConfigPath = "C:\ProgramData\Amazon\AmazonCloudWatchAgent\Configs\ssm_cloud-watch-config-windows"

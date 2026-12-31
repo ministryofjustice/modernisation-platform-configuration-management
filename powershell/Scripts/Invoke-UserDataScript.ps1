@@ -4,7 +4,8 @@
 #>
 
 param (
-  [string]$ScriptNameExtension = ""
+  [string]$ScriptNameExtension = "",
+  [switch]$Patch
 )
 
 $ErrorActionPreference = "Stop"
@@ -20,6 +21,8 @@ if (-not $ServerTypeTag) {
   Write-Error "Missing or blank server-type tag"
 } elseif (-not (Get-ChildItem $UserDataScript -ErrorAction SilentlyContinue)) {
   Write-Error "Could not find $UserDataScript"
+} elseif ($Patch.IsPresent) {
+  . ./$UserDataScript -Patch
 } else {
   . ./$UserDataScript
 }

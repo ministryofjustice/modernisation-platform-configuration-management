@@ -37,10 +37,11 @@ function Rename-ModPlatformADComputer {
   $TagsRaw = aws ec2 describe-tags --filters "Name=resource-id,Values=$InstanceId"
   $Tags = "$TagsRaw" | ConvertFrom-Json
 
+  $PendingName = (Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\ComputerName\ComputerName' -Name 'ComputerName').ComputerName
   if (-not $NewHostname) {
-    $NewHostname = $env:COMPUTERNAME
+    $NewHostname = $PendingName
   } elseif ($NewHostname -eq "keep-existing") {
-    $NewHostname = $env:COMPUTERNAME
+    $NewHostname = $PendingName
   } elseif ($NewHostname -eq "tag:Name") {
     $NewHostname = ($Tags.Tags | Where-Object  {$_.Key -eq "computer-name"}).Value
     if (-not $NewHostname) {
@@ -49,14 +50,22 @@ function Rename-ModPlatformADComputer {
   } elseif ($NewHostname -eq "instanceId") {
     $NewHostname = $InstanceId
   }
-  if ($NewHostname -ne $env:COMPUTERNAME) {
+
+  if ($NewHostname.Length -gt 15) {
+    throw "Error renaming EC2 instance as hostname longer than 15 chars: $NewHostname"
+  }
+
+  if ($NewHostname -ne $PendingName) {
+    Write-Host "Renaming EC2 instance to $NewHostname and then rebooting"
     if (-not $ModPlatformADCredential) {
       Rename-Computer -NewName $NewHostname -Force
     } else {
       Rename-Computer -NewName $NewHostname -DomainCredential $ModPlatformADCredential -Force
     }
-    Write-Output "Renaming EC2 instance to $NewHostname and then rebooting"
     Return $NewHostname
+  } elseif ($PendingName -ne $env:COMPUTERNAME){
+    Write-Host "Reboot required to complete rename to $PendingName"
+    Return $PendingName
   } else {
     Write-Verbose "EC2 instance already named correctly"
     Return $null
@@ -107,12 +116,12 @@ function Add-ModPlatformADComputer {
 
   # Install powershell features if missing
   if (-not (Get-Module -ListAvailable -Name "ActiveDirectory")) {
-    Write-Output "Installing RSAT-AD-PowerShell feature"
+    Write-Host "Installing RSAT-AD-PowerShell feature"
     Install-WindowsFeature -Name "RSAT-AD-PowerShell" -IncludeAllSubFeature
   }
 
   # Join the domain
-  Write-Output "Joining $env:COMPUTERNAME to ${DomainNameFQDN} domain"
+  Write-Host "Joining $env:COMPUTERNAME to ${DomainNameFQDN} domain"
   Add-Computer -DomainName $DomainNameFQDN -Credential $ModPlatformADCredential -Verbose -Force
   Return $true
 }
@@ -152,13 +161,13 @@ function Remove-ModPlatformADComputer {
 
   # Install powershell features if missing
   if (-not (Get-Module -ListAvailable -Name "ActiveDirectory")) {
-    Write-Output "Installing RSAT-AD-PowerShell feature"
+    Write-Host "Installing RSAT-AD-PowerShell feature"
     Install-WindowsFeature -Name "RSAT-AD-PowerShell" -IncludeAllSubFeature
   }
 
   # Join the domain
   $DomainNameFQDN = (Get-WmiObject -Class Win32_ComputerSystem).Domain
-  Write-Output "Removing $env:COMPUTERNAME from ${DomainNameFQDN} domain"
+  Write-Host "Removing $env:COMPUTERNAME from ${DomainNameFQDN} domain"
   Remove-Computer -Credential $ModPlatformADCredential -Verbose -Force
   Return $true
 }
